@@ -1,0 +1,11 @@
+{
+  "name": "alibi-cli",
+  "version": "0.1.0",
+  "description": "Your coding agent says the test was already failing. Alibi checks.",
+  "type": "module",
+  "bin": { "alibi": "bin/alibi.js" },
+  "files": ["bin", "src", "skills", "hooks", ".claude-plugin"],
+  "scripts": { "test": "node --test test/*.test.js" },
+  "engines": { "node": ">=20" },
+  "license": "MIT"
+}

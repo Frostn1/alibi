@@ -20,12 +20,18 @@ function signatures(runs, test, roots) {
   return { exact: one(false), loose: one(true) };
 }
 
-/** Same failure on both sides? Numbers count, unless they already change from run to run on one side. */
-export function sameFailure(a, b) {
+/** Same failure on both sides? 'same', 'different', or 'unclear' when the message changes on every run.
+ *  Numbers count (got 3 and got 4 are different failures), unless they already change from run to run. */
+export function compareFailures(a, b) {
   const meet = (x, y) => [...x].some((v) => y.has(v));
-  if (meet(a.exact, b.exact)) return true;
-  const unstable = a.exact.size > 1 || b.exact.size > 1;
-  return unstable && meet(a.loose, b.loose);
+  if (meet(a.exact, b.exact)) return 'same';
+  if (a.exact.size <= 1 && b.exact.size <= 1) return 'different';
+  if (meet(a.loose, b.loose)) return 'same';
+  const steady = (set) => {
+    const all = [...set].map((m) => m.split(' '));
+    return all[0].filter((w) => all.every((o) => o.includes(w))).join(' ');
+  };
+  return steady(a.exact) === steady(b.exact) ? 'same' : 'unclear';
 }
 
 /** The bare name to look for in the source: last part, no parameters. */
@@ -67,18 +73,19 @@ export function decide(tests, mine, ref, facts) {
 
     const status = statusOf(test, ref.runs, facts.exists);
     const then = status === 'fails' || status === 'sometimes' ? messageOf(ref.runs.find((r) => failedIn(r, test)), test) : undefined;
-    const same = then !== undefined && sameFailure(signatures(mine.runs, test, facts.roots), signatures(ref.runs, test, facts.roots));
+    const match = then !== undefined && compareFailures(signatures(mine.runs, test, facts.roots), signatures(ref.runs, test, facts.roots));
 
-    if (status === 'fails' && same) {
+    if (status === 'fails' && match === 'same') {
       if (facts.leaked?.length) return say('cant-tell', `The old version loaded your changed files (${facts.leaked.slice(0, 2).join(', ')}), so it wasn't really the old version.`);
       if (facts.depsChanged?.length) return say('cant-tell', `${facts.depsChanged.join(', ')} changed too, and the old version ran with the packages installed now.`, { fix: 'setup' });
       return say('already-broken', 'It failed the same way before.');
     }
+    if (status === 'fails' && match === 'unclear') return say('cant-tell', 'It fails before and after, but the error text changes on every run, so the two can\'t be compared.', { then });
     if (status === 'fails' && test === COMMAND) return say('cant-tell', 'It fails before and after, but the errors are different, and no test names could be read.', { then });
     if (status === 'fails') return say('yours', 'It failed before too, but with a different error. The error you see now is new.', { then });
     if (status === 'sometimes') return say('flaky', `It already failed ${ref.runs.filter((r) => failedIn(r, test)).length} of ${ref.runs.length} times before.`, { then });
     if (status === 'not-run') {
-      const copyWorks = facts.copy && facts.copy.runs.some((r) => failedIn(r, test) && sameFailure(signatures(mine.runs, test, facts.roots), signatures([r], test, facts.roots)));
+      const copyWorks = facts.copy && facts.copy.runs.some((r) => failedIn(r, test) && compareFailures(signatures(mine.runs, test, facts.roots), signatures([r], test, facts.roots)) !== 'different');
       return copyWorks
         ? say('cant-tell', 'This test exists in the old version but never got to run there.', { then: errorLines(ref.runs[0].out).split('\n').slice(0, 2).join('\n') })
         : say('cant-tell', 'The command doesn\'t run in a clean copy of the repo, so there is nothing to compare.', { fix: 'setup', then: errorLines(ref.runs[0].out).split('\n').slice(0, 2).join('\n') });

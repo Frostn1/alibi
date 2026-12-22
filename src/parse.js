@@ -138,6 +138,7 @@ function go(lines, r) {
   const said = new Map();
   let current = null;
   let pending = [];
+  let passed = [];
   for (let i = 0; i < lines.length; i++) {
     const run = /^=== (?:RUN|CONT|NAME)\s+(\S+)/.exec(lines[i]);
     if (run) { current = run[1]; continue; }
@@ -145,19 +146,20 @@ function go(lines, r) {
     if (end) {
       current = end[3];
       if (end[2] === 'FAIL') pending.push(current);
-      else if (end[2] === 'PASS') r.passed.add(current);
+      else if (end[2] === 'PASS') passed.push(current);
       continue;
     }
     const pkg = /^(FAIL|ok)\s+(\S+)(?:\s+(.*))?$/.exec(lines[i]);
     if (pkg) {
       for (const n of pending) if (!pending.some((o) => o.startsWith(`${n}/`))) r.failed.set(`${pkg[2]} › ${n}`, firstLines(said.get(n) || []));
+      for (const n of passed) r.passed.add(`${pkg[2]} › ${n}`);
       if (/\[(build|setup) failed\]/.test(pkg[3] || '')) {
         const at = lines.findIndex((l) => l.startsWith(`# ${pkg[2]}`));
         const why = at < 0 ? [] : lines.slice(at + 1).filter((l) => /^\S+\.go:\d+/.test(l)).slice(0, 5);
         r.brokenFiles.add(pkg[2]);
         r.failed.set(`${pkg[2]} (could not build)`, why.join('\n'));
       }
-      pending = []; said.clear(); current = null;
+      pending = []; passed = []; said.clear(); current = null;
       continue;
     }
     if (current && /^\s+\S/.test(lines[i])) said.set(current, [...(said.get(current) || []), lines[i]]);
@@ -197,7 +199,7 @@ export function parse(output, junitFile) {
     if (r.failed.size || r.passed.size) return r;
   }
   const lines = strip(output).split('\n');
-  for (const reader of [pytestText, go, cargo, nodeSpec, tap, mocha, vitest, jest]) {
+  for (const reader of [pytestText, go, cargo, nodeSpec, tap, mocha, jest, vitest]) {
     const r = empty();
     reader(lines, r);
     if (r.failed.size) return r;
@@ -217,7 +219,7 @@ export function signature(message, roots = [], { digits = false } = {}) {
     .replace(/(\.\w{1,5}):\d+(:\d+)?/g, '$1')
     .replace(/\bline \d+/g, 'line N')
     .replace(/\b\d+(\.\d+)?\s?(ms|s|µs|ns|seconds?|minutes?)\b/g, '<duration>');
-  if (digits) s = s.replace(/\d+/g, 'N');
+  if (digits) s = s.replace(/\b[0-9a-f]*\d[0-9a-f]*\b/gi, 'N').replace(/\d+/g, 'N');
   return s.replace(/\s+/g, ' ').trim();
 }
 

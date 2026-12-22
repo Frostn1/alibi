@@ -1,0 +1,1 @@
+{ "name": "alibi", "version": "0.1.0", "description": "Checks whether a test was really failing before the agent's change." }

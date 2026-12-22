@@ -15,11 +15,20 @@ const HEAD = {
 const TAG = { yours: 'broke it', 'already-broken': 'already broken', flaky: 'flaky', 'cant-tell': 'can\'t tell', 'this-folder': 'this folder' };
 const color = { yours: red, 'already-broken': green };
 
-const clip = (s, n = 110) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
-const oneLine = (s) => clip(s.split('\n').map((l) => l.trim()).filter(Boolean).slice(0, 2).join('  '));
+const cols = Math.max(50, Math.min(process.stdout.columns || 100, 100));
+const clip = (s, n) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
+const oneLine = (s, n) => clip(s.split('\n').map((l) => l.trim()).filter(Boolean).slice(0, 2).join(' '), n);
+function wrap(s, pad) {
+  const lines = [''];
+  for (const w of s.split(' ')) {
+    if (lines.at(-1) && pad + lines.at(-1).length + w.length + 1 > cols) lines.push('');
+    lines[lines.length - 1] += (lines.at(-1) ? ' ' : '') + w;
+  }
+  return lines.map((l) => ' '.repeat(pad) + l);
+}
 
 export function text(r) {
-  const out = ['', `${bold('alibi')}  ${clip(r.command, 90)}`, ''];
+  const out = ['', `${bold('alibi')}  ${clip(r.command, cols - 8)}`, ''];
   const width = Math.max(...r.sides.map((s) => s.label.length)) + 2;
   for (const s of r.sides) {
     const id = s.sha && s.key !== 'copy' && s.key !== 'start' ? short(s.sha) : '';
@@ -36,15 +45,15 @@ export function text(r) {
     const { verdict, why } = list[0];
     out.push('');
     for (const t of list.slice(0, 8)) {
-      out.push(`  ${(color[verdict] || yellow)(TAG[verdict].padEnd(15))} ${clip(t.test, 90)}`);
-      if (t.then) out.push(dim(`${' '.repeat(18)}before: ${oneLine(t.then)}`), dim(`${' '.repeat(18)}now:    ${oneLine(t.message)}`));
-      else if (t.message) out.push(dim(`${' '.repeat(18)}${oneLine(t.message)}`));
+      out.push(`  ${(color[verdict] || yellow)(TAG[verdict])}  ${clip(t.test, cols - TAG[verdict].length - 5)}`);
+      if (t.then) out.push(dim(`    before: ${oneLine(t.then, cols - 13)}`));
+      if (t.message) out.push(dim(`    now:    ${oneLine(t.message, cols - 13)}`));
     }
-    if (list.length > 8) out.push(dim(`${' '.repeat(18)}and ${list.length - 8} more`));
-    out.push(`${' '.repeat(18)}${why}`);
+    if (list.length > 8) out.push(dim(`    and ${list.length - 8} more`));
+    out.push(...wrap(why, 4));
   }
-  if (r.tests.some((t) => t.fix === 'setup')) out.push('', '  Next: run it again with --setup and your install command, like --setup "npm ci".');
-  for (const n of r.notes) out.push('', dim(`  ${n}`));
+  if (r.tests.some((t) => t.fix === 'setup')) out.push('', ...wrap('Next: run it again with --setup and your install command, like --setup "npm ci".', 2));
+  for (const n of r.notes) out.push('', ...wrap(n, 2).map(dim));
   return `${out.join('\n')}\n`;
 }
 

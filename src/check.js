@@ -98,6 +98,7 @@ export async function check(command, { cwd = process.cwd(), base, runs = 3, setu
     };
 
     const ref = points.at(-1);
+    result.comparedWith = ref;
     const { side, facts } = await judge(ref);
     result.sides.unshift(side);
     let verdicts = decide(tests, mine, side, facts);

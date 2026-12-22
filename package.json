@@ -2,6 +2,8 @@
   "name": "alibi-cli",
   "version": "0.1.0",
   "description": "Your coding agent says the test was already failing. Alibi checks.",
+  "homepage": "https://creste.dev/alibi",
+  "repository": "github:Frostn1/alibi",
   "type": "module",
   "bin": { "alibi": "bin/alibi.js" },
   "files": ["bin", "src", "skills", "hooks", ".claude-plugin"],

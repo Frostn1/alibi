@@ -5,8 +5,8 @@ Your coding agent says "that test was already failing before my change". Alibi c
 ![alibi running on a real repo](demo.png)
 
 ```
-npx alibi-cli -- npm test -- cart
-npx alibi-cli -- pytest tests/test_tax.py
+npx github:Frostn1/alibi -- npm test -- cart
+npx github:Frostn1/alibi -- pytest tests/test_tax.py
 ```
 
 It runs the failing command in your folder, then on the earlier code in a throwaway copy, and gives one answer:

@@ -11,7 +11,7 @@ Don't say a failure was there before unless this says so.
 2. Run it from the folder you normally run the tests in:
 
    ```
-   npx alibi-cli --json -- <the failing command>
+   npx -y github:Frostn1/alibi --json -- <the failing command>
    ```
 
    It runs the command 3 times in the working folder, then in a clean copy of the earlier code. It never stashes, checks out or edits anything in the working folder.

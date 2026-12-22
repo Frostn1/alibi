@@ -64,7 +64,7 @@ export function hook(input) {
   const verdicts = recall(top).filter((r) => r.tree === tree);
   const block = (reason) => JSON.stringify({ decision: 'block', reason });
   if (!verdicts.length) {
-    return block(`You said: "${claim}"\nNothing checked that for the code as it is now. Run \`npx alibi-cli -- <the failing test command>\`, narrowed to the failing tests, and report its verdict. If you can't run it, say that you haven't checked.`);
+    return block(`You said: "${claim}"\nNothing checked that for the code as it is now. Run \`npx -y github:Frostn1/alibi -- <the failing test command>\`, narrowed to the failing tests, and report its verdict. If you can't run it, say that you haven't checked.`);
   }
   const wrong = verdicts.find((r) => ['yours', 'cant-tell', 'this-folder'].includes(r.verdict));
   if (wrong && !verdicts.some((r) => r.verdict === 'already-broken')) {
